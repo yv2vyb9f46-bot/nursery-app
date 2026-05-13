@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>托嬰文書助手</title>
+<style>
+:root{
+  --bg:#fff8f1; --card:#ffffff; --main:#f6b7a8; --main2:#ffd9c9; --accent:#8c6a5b;
+  --text:#4d3b35; --muted:#9a8177; --ok:#8ccf9b; --warn:#ffd36e; --line:#f0ded3;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",Arial,sans-serif;background:linear-gradient(180deg,#fff8f1,#fff1e8);color:var(--text)}
+.app{max-width:430px;margin:0 auto;min-height:100vh;padding:16px 14px 90px}
+.header{background:linear-gradient(135deg,#ffd9c9,#fff);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 8px 22px rgba(140,106,91,.12)}
+.header h1{font-size:24px;margin:0 0 8px}
+.header p{margin:4px 0;color:var(--muted)}
+.pill{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px;margin:4px 4px 0 0;font-size:13px}
+.section-title{font-size:18px;margin:22px 4px 10px;font-weight:800}
+.child-list{display:grid;gap:10px}
+.child-card,.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 6px 18px rgba(140,106,91,.08)}
+.child-card{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.child-card.active{outline:3px solid var(--main2)}
+.child-name{font-size:18px;font-weight:800}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.badge{border-radius:999px;padding:5px 9px;font-size:12px;font-weight:700;background:#fff3c4;color:#80621a}
+.badge.ok{background:#dcf7df;color:#42784c}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:430px;width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:rgba(255,248,241,.96);border-top:1px solid var(--line);padding:8px}
+.tab{border:0;background:#fff;border-radius:16px;padding:9px 4px;font-size:12px;color:var(--accent)}
+.tab.active{background:var(--main);color:#fff;font-weight:800}
+.page{display:none}.page.active{display:block}
+.dev-header{display:flex;gap:10px;align-items:center;margin:18px 0 12px}
+.avatar{width:58px;height:58px;border-radius:22px;background:linear-gradient(135deg,#ffd7a8,#f6b7a8);display:flex;align-items:center;justify-content:center;font-size:28px}
+.progress{height:10px;background:#f3e5dc;border-radius:999px;overflow:hidden;margin:10px 0}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#f6b7a8,#ffd36e)}
+.domain{margin:10px 0;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
+.domain summary{list-style:none;padding:14px;font-weight:800;cursor:pointer;background:#fffaf6}
+.domain summary::-webkit-details-marker{display:none}
+.indicator{padding:12px 14px;border-top:1px dashed var(--line)}
+.indicator .code{font-weight:900;color:#9b604f}
+.status{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.status button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 8px;font-size:12px}
+.status button.selected{background:var(--main);color:white;border-color:var(--main)}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:16px;padding:10px;background:#fffaf7;color:var(--text);font-size:14px}
+textarea{min-height:76px;resize:vertical;margin-top:8px}
+.btn{border:0;background:var(--main);color:white;border-radius:16px;padding:10px 12px;font-weight:800;margin-top:8px}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{border-left:5px solid var(--main);padding:10px;background:#fffaf7;border-radius:12px;margin:8px 0}
+.tag{font-size:12px;border-radius:999px;background:#fff3c4;padding:4px 8px;margin-left:4px;color:#7b5b1a}
+.used{background:#fff7d8;border-radius:12px;padding:8px;margin-top:8px;font-size:13px;color:#7b5b1a}
+
+.selected-panel{margin-top:10px;border:1px solid var(--line);border-radius:18px;padding:12px;background:#fffaf7}
+select option.used-option{color:#999;text-decoration:line-through}
+.strike{text-decoration:line-through;color:#9a8177}
+.domain-help{font-size:13px;color:var(--muted);padding:0 14px 12px}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🌸 托嬰文書助手</h1>
+    <p>佳玲老師，今天也辛苦了 ☀️</p>
+    <span class="pill">115年5月｜自動顯示當月年齡</span>
+    <span class="pill">本週日誌：羊羊</span>
+    <span class="pill">下週：佳玲</span>
+    <span class="pill">教案照片：楊珮媗</span>
+  </div>
+
+  <div id="home" class="page active">
+    <div class="section-title">👶 本月孩子</div>
+    <div class="child-list" id="childList"></div>
+    <div class="section-title">⚠️ 今日提醒事項</div>
+    <div class="card">
+      <div class="note">🌼 阿晴｜告訴媽媽要帶寶寶手冊 <span class="tag">未完成</span></div>
+      <div class="note">🌻 揚凱｜尿布快沒了，請家長補充 <span class="tag">未完成</span></div>
+      <button class="btn ghost" onclick="document.querySelectorAll('.tab')[2].click()">＋ 新增提醒</button>
+    </div>
+    <div class="section-title">📌 工作提醒</div>
+    <div class="card">
+      <div class="note">四位孩子 4 月成長紀錄：✅ 已完成</div>
+      <div class="note">5 月開始：智晴進入 25-30 個月發展表</div>
+      <div class="note">老師名單：游佳玲、王茜、楊珮媗</div>
+    </div>
+  </div>
+
+  <div id="growth" class="page">
+    <div id="growthContent"></div>
+  </div>
+
+  <div id="parent" class="page">
+    <div class="section-title">👨‍👩‍👧 家長備忘</div>
+    <div class="card">
+      <label>選擇孩子</label>
+      <select id="parentChild"></select>
+      <label style="display:block;margin-top:10px">來源</label>
+      <div class="grid2">
+        <label><input type="checkbox"> 聯絡本</label>
+        <label><input type="checkbox"> 口頭告知</label>
+        <label><input type="checkbox"> LINE</label>
+        <label><input type="checkbox"> 其他</label>
+      </div>
+      <textarea placeholder="例：媽媽說最近晚上比較晚睡、開始戒奶嘴、最近不愛吃青菜⋯"></textarea>
+      <button class="btn">＋ 新增備忘</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="note">📌 最近比較晚睡</div>
+      <div class="note">📌 家長在意午睡狀況</div>
+      <div class="note">📌 若有感冒症狀要提醒家長觀察</div>
+    </div>
+  </div>
+
+  <div id="leave" class="page">
+    <div class="section-title">🤒 幼兒請假紀錄</div>
+    <div class="card">
+      <label>孩子</label><select id="leaveChild"></select>
+      <label style="display:block;margin-top:10px">日期</label><input type="date" value="2026-05-13">
+      <label style="display:block;margin-top:10px">類型</label>
+      <select><option>病假</option><option>事假</option></select>
+      <textarea placeholder="原因：發燒、回診、家庭旅遊、家中有事⋯"></textarea>
+      <button class="btn">＋ 新增請假</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <b>5月統計</b>
+      <div class="note">智晴：病假 0｜事假 0</div>
+      <div class="note">珞希：病假 0｜事假 0</div>
+      <div class="note">揚凱：病假 0｜事假 0</div>
+      <div class="note">晞詠：病假 0｜事假 0</div>
+    </div>
+  </div>
+
+  <div id="call" class="page">
+    <div class="section-title">☎️ 電訪表</div>
+    <div class="card">
+      <label>孩子</label><select id="callChild"></select>
+      <label style="display:block;margin-top:10px">日期/時間</label><input type="datetime-local">
+      <label style="display:block;margin-top:10px">對象</label>
+      <div class="grid2">
+        <label><input type="checkbox"> 爸爸</label>
+        <label><input type="checkbox"> 媽媽</label>
+        <label><input type="checkbox"> 其他</label>
+      </div>
+      <label style="display:block;margin-top:10px">方式</label>
+      <div class="grid2">
+        <label><input type="checkbox"> 電訪</label>
+        <label><input type="checkbox"> 面談</label>
+      </div>
+      <textarea placeholder="輸入電訪或面談重點⋯"></textarea>
+      <button class="btn">＋ 儲存紀錄</button>
+    </div>
+  </div>
+
+  <div id="reminder" class="page">
+    <div class="section-title">⚠️ 提醒事項</div>
+    <div class="card">
+      <label>孩子</label><select id="reminderChild"></select>
+      <label style="display:block;margin-top:10px">提醒類型</label>
+      <select>
+        <option>告知家長</option>
+        <option>物品提醒</option>
+        <option>健康觀察</option>
+        <option>受傷提醒</option>
+        <option>其他</option>
+      </select>
+      <label style="display:block;margin-top:10px">提醒內容</label>
+      <textarea placeholder="例：告訴媽媽要帶寶寶手冊／今天膝蓋擦傷，接送時需告知家長／尿布快沒了⋯"></textarea>
+      <div class="grid2" style="margin-top:8px">
+        <label><input type="checkbox"> 今天提醒</label>
+        <label><input type="checkbox"> 持續提醒</label>
+        <label><input type="checkbox"> 已完成</label>
+      </div>
+      <button class="btn">＋ 新增提醒</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <b>今日提醒範例</b>
+      <div class="note">🌼 阿晴｜告訴媽媽要帶寶寶手冊 <span class="tag">未完成</span></div>
+      <div class="note">🌻 揚凱｜尿布快沒了，請家長補充 <span class="tag">未完成</span></div>
+      <div class="note">🌸 晞詠｜今天若有受傷/紅腫，接送時提醒家長觀察 <span class="tag">未完成</span></div>
+    </div>
+  </div>
+
+  <div id="accident" class="page">
+    <div class="section-title">🩹 意外事故表</div>
+    <div class="card">
+      <div class="small">目前先做成通用版。之後你拿到紙本格式，我再幫你改成跟中心表格一樣。</div>
+      <label style="display:block;margin-top:10px">孩子</label><select id="accidentChild"></select>
+      <label style="display:block;margin-top:10px">日期/時間</label><input type="datetime-local">
+      <label style="display:block;margin-top:10px">發生地點</label>
+      <input placeholder="例：教室、廁所、戶外、遊戲區">
+      <label style="display:block;margin-top:10px">事故類型</label>
+      <select>
+        <option>跌倒/碰撞</option>
+        <option>擦傷</option>
+        <option>咬傷/抓傷</option>
+        <option>撞到頭</option>
+        <option>其他</option>
+      </select>
+      <label style="display:block;margin-top:10px">受傷部位</label>
+      <input placeholder="例：額頭、膝蓋、手臂、嘴唇">
+      <label style="display:block;margin-top:10px">事件經過</label>
+      <textarea placeholder="例：上午自由活動時，幼兒在行走過程中不慎跌倒，右膝輕微擦傷⋯"></textarea>
+      <label style="display:block;margin-top:10px">處理方式</label>
+      <textarea placeholder="例：老師立即安撫幼兒，檢查傷口，以生理食鹽水清潔並冰敷/觀察⋯"></textarea>
+      <label style="display:block;margin-top:10px">後續觀察</label>
+      <textarea placeholder="例：幼兒情緒已穩定，活動及食慾正常，持續觀察傷口狀況⋯"></textarea>
+      <div class="grid2" style="margin-top:8px">
+        <label><input type="checkbox"> 已告知家長</label>
+        <label><input type="checkbox"> 已通知主任</label>
+        <label><input type="checkbox"> 需持續觀察</label>
+      </div>
+      <button class="btn">＋ 儲存事故表</button>
+      <button class="btn ghost">🤖 生成事故說明草稿</button>
+    </div>
+  </div>
+
+</div>
+<div class="tabs">
+  <button class="tab active" onclick="showPage('home',this)">首頁</button>
+  <button class="tab" onclick="showPage('growth',this)">發展表</button>
+  <button class="tab" onclick="showPage('reminder',this)">提醒</button>
+  <button class="tab" onclick="showPage('parent',this)">備忘</button>
+  <button class="tab" onclick="showPage('leave',this)">請假</button>
+  <button class="tab" onclick="showPage('call',this)">電訪</button>
+  <button class="tab" onclick="showPage('accident',this)">事故</button>
+</div>
+
+<script>
+const tables = {
+  "7-12": {
+    title:"7-12個月發展表",
+    domains:{
+      "🏃 身體動作":["III-1-1 能自己坐穩","III-1-2 會撐起身體向前爬行","III-1-3 能在協助下站立與行走","III-1-4 能獨立站立幾秒","III-1-5 能將物品由一手換到另一手","III-1-6 能用拇指配合其他手指鉗握物品","III-1-7 能以雙手拍手"],
+      "❤️ 社會情緒":["III-2-1 會揮手表示再見","III-2-2 能和成人玩簡單重覆遊戲","III-2-3 能簡單表達自我需求及情緒","III-2-4 能區辨照顧者的語氣及情緒","III-2-5 能與照顧者建立情感依附","III-2-6 練習處理陌生人焦慮"],
+      "🗣️ 語言溝通":["III-3-1 能模仿大人的簡單話語","III-3-2 在牙牙學語中出現聲量、高低和節奏的變化","III-3-3 會以肢體動作進行溝通","III-3-4 會與人輪流對話","III-3-5 能理解簡單語彙的意思"],
+      "🧠 認知探索":["III-4-1 會分辨熟悉家人與陌生人","III-4-2 會尋找完全被藏著的物品","III-4-3 能預期事件的發生","III-4-4 呼叫他的名字時會有反應","III-4-5 能設法接近想要的事物","III-4-6 能操作簡單玩具"],
+      "🪥 生活自理":["III-5-1 能自己拿住奶瓶進食","III-5-2 能吞嚥糊狀副食品","III-5-3 能自己拿食物吃","III-5-4 能拉下頭上的帽子","III-5-5 會表示要吃東西"]
+    }
+  },
+  "13-18": {
+    title:"13-18個月發展表",
+    domains:{
+      "🏃 身體動作":["IV-1-1 能獨立穩定行走","IV-1-2 能保持平衡撿拾地上物品","IV-1-3 會拿或拖拉物品行走","IV-1-4 能將玩具放入或倒出容器","IV-1-5 能翻硬紙板書","IV-1-6 能丟擲玩具","IV-1-7 能以兩指撿拾物品"],
+      "❤️ 社會情緒":["IV-2-1 能與別的孩子坐在一起玩","IV-2-2 能在提示下做基本社交動作","IV-2-3 會對喜愛玩偶表現疼愛或照顧","IV-2-4 會對熟悉成人表達好感","IV-2-5 會用行為或語言表達自主性","IV-2-6 練習處理分離焦慮"],
+      "🗣️ 語言溝通":["IV-3-1 能講至少十個單字","IV-3-2 能結合二個字出現電報式話語","IV-3-3 能用語言表達想要的東西","IV-3-4 能理解簡單日常生活用語","IV-3-5 能指認或說出熟悉物品/動物名稱","IV-3-6 能回答簡單問題"],
+      "🧠 認知探索":["IV-4-1 能遵從簡單的指令","IV-4-2 能指認常見物品與簡單身體部位","IV-4-3 能配對簡單形狀","IV-4-4 能了解常見物品的用途","IV-4-5 能以新的方式探索物品特性","IV-4-6 能尋找出指定物品"],
+      "🪥 生活自理":["IV-5-1 能用學習杯喝水","IV-5-2 能用吸管喝水","IV-5-3 練習用湯匙/叉子","IV-5-4 會表示尿濕了或已排便","IV-5-5 練習洗手技巧","IV-5-6 能粗略以毛巾擦嘴","IV-5-7 練習咀嚼半固態食物"]
+    }
+  },
+  "19-24": {
+    title:"19-24個月發展表",
+    domains:{
+      "🏃 身體動作":["V-1-1 能獨立地走上樓梯","V-1-2 能奔跑","V-1-3 能原地跳起","V-1-4 能踢球","V-1-5 能堆疊數個小積木","V-1-6 能拿筆塗鴉","V-1-7 能一頁一頁地翻書"],
+      "❤️ 社會情緒":["V-2-1 能在照片或鏡子中認出自己","V-2-2 能參與團體性的活動","V-2-3 能辨識並說出他人不同情緒","V-2-4 會以自己的名字稱呼自己","V-2-5 會用動作去安慰他人","V-2-6 會說出親友、同伴的名字或稱呼","V-2-7 能認識自己、朋友或家人的照片","V-2-8 會與玩偶對話"],
+      "🗣️ 語言溝通":["V-3-1 可說出20個以上字彙","V-3-2 能以短句與他人對話","V-3-3 能說出簡單的身體部位名稱","V-3-4 能自己閱讀圖畫書","V-3-5 聽到喜歡的音樂或歌謠會跟著哼唱","V-3-6 練習說疑問句"],
+      "🧠 認知探索":["V-4-1 能分辨冷熱、軟硬、乾濕等","V-4-2 會假裝餵洋娃娃吃東西","V-4-3 能依形狀或顏色分類","V-4-4 能分辨大小","V-4-5 能拼簡單拼圖","V-4-6 對塗顏色活動感興趣"],
+      "🪥 生活自理":["V-5-1 能用湯匙進食","V-5-2 能咀嚼固體食物","V-5-3 能自己脫褲子及鞋子","V-5-4 能在協助下練習穿衣服","V-5-5 能在協助下練習刷牙","V-5-6 能幫忙收拾玩具及物品","V-5-7 能練習做簡單家事","V-5-8 能練習如廁及表達需求"]
+    }
+  },
+  "25-30": {
+    title:"25-30個月發展表",
+    domains:{
+      "🏃 身體動作":["VI-1-1 扶著欄杆連續性彈跳","VI-1-2 站穩推大球向前","VI-1-3 用工具敲擊物件","VI-1-4 遵守安全活動的原則","VI-1-5 模仿簡易生活自理動作","VI-1-6 隨著音樂旋律擺動身體","VI-1-7 能做撕貼美術創作"],
+      "❤️ 社會情緒":["VI-2-1 在成人提示下，一起使用公眾物品","VI-2-2 當成人提供選擇時，能表示喜好","VI-2-3 探索自己喜歡做的事","VI-2-4 感受家人對自己的照顧與關愛","VI-2-5 知道生活環境中常接觸的人事物","VI-2-6 運用動作或表情表達自己的情緒","VI-2-7 能與友伴一起遊戲和活動","VI-2-8 關懷愛護動植物"],
+      "🗣️ 語言溝通":["VI-3-1 能使用社交用語如謝謝、早安","VI-3-2 能明白人物名稱和地方名稱組成的句子","VI-3-3 能使用形容物件或人物特徵的詞彙","VI-3-4 能使用否定意思的詞彙","VI-3-5 將衣物件假想作其他物件","VI-3-6 能正確指出至少四個身體部位","VI-3-7 與其他幼兒進行相似活動","VI-3-8 主動用話或動作要求拿取想要的東西","VI-3-9 喜歡聆聽童謠","VI-3-10 喜歡探索圖畫書","VI-3-11 能描述圖片主要的人或物"],
+      "🧠 認知探索":["VI-4-1 把簡單圖形放入圖形版孔內","VI-4-2 用4件大小相同方形積木模擬火車車廂","VI-4-3 能運用多種行動或步驟以達成目的","VI-4-4 能依據物件特性與功能做歸類","VI-4-5 探索兩個物體位置間的上下關係","VI-4-6 探索兩個物體位置間的大小關係"],
+      "🪥 生活自理":["VI-5-1 能用湯匙進食","VI-5-2 能咀嚼固體食物","VI-5-3 能自己脫褲子及鞋子","VI-5-4 能在協助下練習穿衣服","VI-5-5 能在協助下練習刷牙","VI-5-6 能幫忙收拾玩具及物品","VI-5-7 能練習做簡單家事","VI-5-8 能練習如廁及表達需求"]
+    }
+  },
+  "31-36": {
+    title:"31-36個月發展表",
+    domains:{
+      "🏃 身體動作":["VII-1-1 能伸展及控制身體","VII-1-2 能不扶東西，輕易自己蹲下或彎腰後站起來","VII-1-3 可以稍微扶牆壁、欄杆上下樓梯","VII-1-4 可以輕鬆地跑","VII-1-5 可以雙腳一起跳，跳高離開地面","VII-1-6 可以模仿成人畫一條平穩直線","VII-1-7 會模仿做摺紙的動作"],
+      "❤️ 社會情緒":["VII-2-1 可以自己找朋友玩","VII-2-2 能和朋友做扮演遊戲","VII-2-3 能對其他幼兒受傷或不開心作出回應","VII-2-4 能感受家人對自己的照顧與關愛","VII-2-5 知道生活環境中常接觸的人事物","VII-2-6 會運用動作或表情表達自己的情緒","VII-2-7 能與友伴一起遊戲和活動","VII-2-8 關懷愛護動植物"],
+      "🗣️ 語言溝通":["VII-3-1 能與人一問一答對話，而不是模仿別人的話","VII-3-2 從圖片或圖書中說出日常物品名詞至少4種","VII-3-3 能說出圖片或圖書中物品功能至少4種","VII-3-4 會使用我們、你們、他們","VII-3-5 會使用連接詞或疑問詞","VII-3-6 能聽懂全部語意"],
+      "🧠 認知探索":["VII-4-1 知道大小、上下位置概念","VII-4-2 知道裡面、旁邊的位置概念","VII-4-3 明白常用形容詞至少四種","VII-4-4 明白常用動詞至少四個以上"],
+      "🪥 生活自理":["VII-5-1 會主動告知想上廁所","VII-5-2 能自己解開一個扣子以上","VII-5-3 能自己將拉鍊拉下","VII-5-4 能自己穿脫襪子","VII-5-5 能自己穿脫沒有鞋帶的鞋子","VII-5-6 會自己洗手並擦乾","VII-5-7 會做簡單收拾整潔","VII-5-8 能用湯匙吃喝東西"]
+    }
+  }
+};
+
+const children = [
+  {name:"莊智晴", nick:"阿晴", emoji:"🌼", birth:"113/04/15", months:25, ageText:"2歲1個月3天", table:"25-30", used:["V-1-5","V-2-7","V-3-5","V-4-3","V-5-3"], note:"4月已完成；5月進入25-30個月"},
+  {name:"于珞希", nick:"珞希", emoji:"🌷", birth:"114/02/26", months:15, ageText:"1歲3個月", table:"13-18", used:["IV-1-1","IV-2-1","IV-3-6","IV-4-4","IV-5-2"], note:"13-18個月"},
+  {name:"洪揚凱", nick:"揚凱", emoji:"🌻", birth:"112/12/03", months:29, ageText:"2歲5個月", table:"25-30", used:["VI-1-2","VI-2-7","VI-3-6","VI-4-3","VI-5-6"], note:"25-30個月"},
+  {name:"黃晞詠", nick:"晞詠", emoji:"🌸", birth:"113/09/21", months:18, ageText:"1歲8個月", table:"13-18", used:["IV-1-5","IV-2-5","IV-3-5","IV-4-2","IV-5-1"], note:"13-18個月"}
+];
+let selected = 0;
+
+function renderHome(){
+  const list=document.getElementById("childList");
+  list.innerHTML=children.map((c,i)=>`
+    <div class="child-card ${i===selected?'active':''}" onclick="selectChild(${i})">
+      <div>
+        <div class="child-name">${c.emoji} ${c.nick}｜${c.ageText}</div>
+        <div class="small">本名：${c.name}<br>${c.months}個月｜${tables[c.table].title}<br>${c.note}</div>
+      </div>
+      <div><span class="badge ok">已完成4月</span></div>
+    </div>`).join("");
+  ["parentChild","leaveChild","callChild","reminderChild","accidentChild"].forEach(id=>{
+    const s=document.getElementById(id);
+    s.innerHTML=children.map(c=>`<option>${c.name}</option>`).join("");
+  })
+}
+function selectChild(i){ selected=i; renderHome(); renderGrowth(); document.querySelectorAll('.tab')[1].click(); }
+function renderGrowth(){
+  const c=children[selected], t=tables[c.table];
+  const domains=Object.entries(t.domains).map(([d,items],idx)=>{
+    const options = items.map(item=>{
+      const code=item.split(" ")[0];
+      const wasUsed = c.used.includes(code);
+      const label = wasUsed ? `~~${item}~~（已用過）` : item;
+      return `<option value="${item}" data-used="${wasUsed}">${label}</option>`;
+    }).join("");
+    return `
+    <details class="domain" open>
+      <summary>${d} <span class="small">選擇要寫的指標</span></summary>
+      <div class="domain-help">先選一個指標，下面才會出現填寫區；已用過會顯示刪除線與「已用過」。</div>
+      <div class="indicator">
+        <label>指標選項</label>
+        <select onchange="chooseIndicator(this, '${idx}')">
+          <option value="">請選擇本月想寫的指標</option>
+          ${options}
+        </select>
+        <div class="selected-panel" id="chosen-${idx}" style="display:none"></div>
+      </div>
+    </details>`;
+  }).join("");
+  document.getElementById("growthContent").innerHTML=`
+    <div class="dev-header">
+      <div class="avatar">${c.emoji}</div>
+      <div>
+        <h2 style="margin:0">${c.nick}｜${c.ageText}</h2>
+        <div class="small">本名：${c.name}<br>出生：${c.birth}｜本月：${c.months}個月</div>
+        <div class="badge">${t.title}</div>
+      </div>
+    </div>
+    <div class="card">
+      <b>5月發展表進度</b>
+      <div class="progress"><span style="width:20%"></span></div>
+      <div class="small">五大領域都會顯示，但指標改成選單，畫面比較乾淨。</div>
+    </div>
+    <div class="section-title">📘 五大領域｜選擇指標</div>
+    ${domains}`;
+}
+
+function chooseIndicator(sel, idx){
+  const panel=document.getElementById(`chosen-${idx}`);
+  if(!sel.value){ panel.style.display='none'; panel.innerHTML=''; return; }
+  const opt=sel.options[sel.selectedIndex];
+  const wasUsed=opt.dataset.used === 'true';
+  const item=sel.value;
+  const code=item.split(" ")[0];
+  const name=item.replace(code,'');
+  panel.style.display='block';
+  panel.innerHTML=`
+    <div><span class="code ${wasUsed?'strike':''}">${code}</span> <span class="${wasUsed?'strike':''}">${name}</span> ${wasUsed?'<span class="tag">已用過</span>':''}</div>
+    ${wasUsed?'<div class="used">提醒：這個指標已經用過，可以先選其他指標；若真的需要，也可以再次紀錄。</div>':''}
+    <div class="status">
+      <button>○ 已發展</button><button>△ 部分發展</button><button>× 尚未發展</button><button class="selected">選作本月照片</button>
+    </div>
+    <textarea placeholder="在這裡寫觀察內容，例如：上午活動時間，觀察到孩子⋯"></textarea>
+    <button class="btn ghost" onclick="draft(this)">🤖 生成觀察草稿</button>
+  `;
+}
+function draft(btn){
+  const text=btn.previousElementSibling;
+  const ind=btn.parentElement.querySelector('div').innerText.replace('4月用過','').trim();
+  text.value = `在上午活動時間，老師提供相關活動讓幼兒操作，觀察到孩子能嘗試${ind.replace(/^[A-Z]+-[0-9]+-[0-9]+/,'')}，過程中能持續參與並探索，現階段已逐漸展現此項能力。`;
+}
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  if(id==="growth") renderGrowth();
+}
+renderHome(); renderGrowth();
+</script>
+</body>
+</html>
