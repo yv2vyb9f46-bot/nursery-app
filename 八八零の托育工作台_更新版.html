@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八八零の托育工作台</title>
+<style>
+body{font-family:-apple-system,sans-serif;background:#fff7f0;color:#5f463b;padding:20px}
+.card{background:white;border-radius:20px;padding:16px;margin-bottom:16px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+textarea,input{width:100%;padding:10px;border-radius:12px;border:1px solid #ddd;margin-top:8px}
+button{background:#c69b7b;color:white;border:none;padding:10px 16px;border-radius:12px;margin-top:10px}
+.note{padding:10px;background:#fff3ec;border-radius:12px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<h1>🌸 八八零の托育工作台</h1>
+
+<div class="card">
+<h2>⚠️ 今日提醒事項</h2>
+
+<input id="date" type="date">
+<input id="child" placeholder="孩子名字">
+<textarea id="text" placeholder="提醒內容"></textarea>
+<button onclick="addReminder()">新增提醒</button>
+
+<div id="list"></div>
+</div>
+
+<div class="card">
+<h2>🩹 身體狀況紀錄</h2>
+
+<input id="injuryDate" type="date">
+<input id="injuryChild" placeholder="孩子名字">
+<textarea id="injuryText" placeholder="例：115/05/14 晞詠腳瘀青"></textarea>
+
+<button onclick="addInjury()">新增身體狀況</button>
+
+<div id="injuryList"></div>
+</div>
+
+<script>
+let reminders = JSON.parse(localStorage.getItem("reminders")||"[]");
+let injuries = JSON.parse(localStorage.getItem("injuries")||"[]");
+
+function save(){
+ localStorage.setItem("reminders",JSON.stringify(reminders));
+ localStorage.setItem("injuries",JSON.stringify(injuries));
+}
+
+function render(){
+ const today = new Date().toISOString().split("T")[0];
+
+ document.getElementById("list").innerHTML = reminders
+ .filter(r=>!r.done && r.date===today)
+ .map((r,i)=>`
+  <div class="note">
+   📅 ${r.date}<br>
+   👶 ${r.child}<br>
+   ${r.text}<br>
+   <button onclick="doneReminder(${i})">確認完成</button>
+  </div>
+ `).join("");
+
+ document.getElementById("injuryList").innerHTML = injuries.map(i=>`
+  <div class="note">
+   📅 ${i.date}<br>
+   👶 ${i.child}<br>
+   🩹 ${i.text}
+  </div>
+ `).join("");
+}
+
+function addReminder(){
+ reminders.push({
+   date:document.getElementById("date").value,
+   child:document.getElementById("child").value,
+   text:document.getElementById("text").value,
+   done:false
+ });
+ save();
+ render();
+}
+
+function doneReminder(i){
+ reminders[i].done=true;
+ save();
+ render();
+}
+
+function addInjury(){
+ injuries.push({
+   date:document.getElementById("injuryDate").value,
+   child:document.getElementById("injuryChild").value,
+   text:document.getElementById("injuryText").value
+ });
+ save();
+ render();
+}
+
+render();
+</script>
+
+</body>
+</html>
